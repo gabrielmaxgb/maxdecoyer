@@ -1,6 +1,7 @@
 "use client";
 
 import { About } from "@/components/about";
+import { Contact } from "@/components/contact";
 import { Gallery } from "@/components/gallery";
 import { Hero } from "@/components/hero";
 import { InstagramCta } from "@/components/instagram-cta";
@@ -24,6 +25,7 @@ export default function Home() {
         <Hero />
         <Gallery />
         <About />
+        <Contact />
         <InstagramCta />
       </main>
       <SiteFooter />

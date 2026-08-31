@@ -16,7 +16,7 @@ export function About() {
   return (
     <section
       id="sobre"
-      className="relative grid min-h-dvh scroll-mt-0 border-t border-border md:grid-cols-12"
+      className="relative grid min-h-dvh border-t border-border md:grid-cols-12"
     >
       <div className="flex flex-col justify-between px-5 py-16 md:col-span-5 md:px-10 md:py-24 lg:px-14">
         <p className="text-[10px] tracking-[0.42em] uppercase text-muted-foreground">

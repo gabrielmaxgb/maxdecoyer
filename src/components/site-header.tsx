@@ -32,17 +32,18 @@ export function SiteHeader() {
   const links = [
     { href: "#arquivo", label: t.navArchive },
     { href: "#sobre", label: t.navAbout },
+    { href: "#contato", label: t.navContact },
     { href: INSTAGRAM_URL, label: t.navInstagram, external: true },
   ];
 
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-colors duration-500",
+        "fixed inset-x-0 top-0 z-40 h-[var(--header-height)] transition-colors duration-500",
         scrolled ? "bg-background/90" : "bg-transparent"
       )}
     >
-      <div className="flex items-center justify-between px-5 py-5 md:px-10 lg:px-14">
+      <div className="flex h-full items-center justify-between px-5 md:px-10 lg:px-14">
         <a
           href="#topo"
           className="font-serif text-xl font-light tracking-[0.18em] lowercase md:text-[1.35rem]"

@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { Print } from "@/components/print";
 import { useLanguage } from "@/lib/language";
-import { galleryPhotos, type Photo } from "@/lib/photos";
+import { catalogLabel, galleryPhotos, type Photo } from "@/lib/photos";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -43,7 +43,7 @@ function Haiku({
           : "flex flex-col items-start"
       }
     >
-      <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
+      <p className="text-[10px] tracking-[0.18em] text-muted-foreground">
         {number}
       </p>
       <p
@@ -73,7 +73,7 @@ function Spread({
   locale: "pt" | "en";
 }) {
   const layout: Layout = layouts[index] ?? "plate";
-  const number = String(index + 1).padStart(2, "0");
+  const number = photo.catalog ? catalogLabel(photo.catalog) : "";
   const alt = photo.alt[locale];
 
   if (layout === "split-left") {
@@ -195,14 +195,14 @@ export function Gallery() {
     <section
       id="arquivo"
       ref={rootRef}
-      className="scroll-mt-24 border-t border-border"
+      className="border-t border-border"
     >
       <header className="flex items-end justify-between px-5 py-10 md:px-10 md:py-14 lg:px-14">
         <h2 className="font-serif text-3xl font-light tracking-tight lowercase md:text-5xl">
           {t.galleryTitle}
         </h2>
-        <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
-          01 — 06
+        <p className="text-[10px] tracking-[0.18em] text-muted-foreground">
+          ¥
         </p>
       </header>
 

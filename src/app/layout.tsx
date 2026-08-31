@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 
 import { GrainOverlay } from "@/components/grain-overlay";
+import { LightboxProvider } from "@/components/lightbox";
+import { SiteCursor } from "@/components/site-cursor";
 import { LanguageProvider } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +45,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
       >
         <LanguageProvider>
-          <GrainOverlay />
-          {children}
+          <LightboxProvider>
+            <GrainOverlay />
+            <SiteCursor />
+            {children}
+          </LightboxProvider>
         </LanguageProvider>
       </body>
     </html>
