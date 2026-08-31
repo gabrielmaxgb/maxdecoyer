@@ -1,7 +1,8 @@
 export const copy = {
 	pt: {
 		metaTitle: "maxdecoyer — urban silence",
-		metaDescription: "B&W haiku. silêncio urbano. Brasília.",
+		metaDescription:
+			"Fotografia em preto e branco em Brasília. B&W haiku, silêncio urbano, retrato e editorial por maxdecoyer.",
 		skip: "Ir para o arquivo",
 		navAbout: "Info",
 		navArchive: "Arquivo",
@@ -35,7 +36,8 @@ export const copy = {
 	},
 	en: {
 		metaTitle: "maxdecoyer — urban silence",
-		metaDescription: "B&W haiku. urban silence. Brasília.",
+		metaDescription:
+			"Black and white photography in Brasília. B&W haiku, urban silence, portrait and editorial by maxdecoyer.",
 		skip: "Skip to archive",
 		navAbout: "Info",
 		navArchive: "Archive",
