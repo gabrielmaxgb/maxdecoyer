@@ -14,26 +14,26 @@ export function Contact() {
   return (
     <section
       id="contato"
-      className="relative grid min-h-[85dvh] border-t border-border md:grid-cols-12"
+      className="relative grid min-h-[80dvh] border-t border-border md:grid-cols-12"
     >
-      <div className="flex flex-col justify-between px-5 py-16 md:col-span-5 md:px-10 md:py-24 lg:px-14">
+      <div className="flex flex-col justify-between px-5 py-20 md:col-span-5 md:px-10 md:py-28 lg:px-14">
         <p className="text-[10px] tracking-[0.42em] uppercase text-muted-foreground">
           {t.contactKicker}
         </p>
-        <div className="mt-20 md:mt-0">
-          <h2 className="font-serif text-4xl font-light italic leading-[1.15] md:text-6xl">
+        <div className="mt-28 md:mt-0">
+          <h2 className="font-serif text-4xl font-light italic leading-[1.1] md:text-6xl">
             {t.contactTitle}
           </h2>
           <p className="font-serif mt-6 text-xl font-light italic text-muted-foreground md:text-2xl">
             {t.contactLead}
           </p>
-          <p className="mt-8 max-w-xs text-[12px] leading-relaxed tracking-[0.04em] text-muted-foreground">
+          <p className="mt-10 max-w-xs text-[12px] leading-relaxed tracking-[0.04em] text-muted-foreground">
             {t.contactBody}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col justify-end gap-14 px-5 pb-16 md:col-span-6 md:col-start-7 md:px-10 md:py-24 lg:px-14">
+      <div className="flex flex-col justify-end gap-12 px-5 pb-20 md:col-span-6 md:col-start-7 md:px-10 md:py-28 lg:px-14">
         <a
           href={WHATSAPP_URL}
           target="_blank"

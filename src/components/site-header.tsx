@@ -57,7 +57,7 @@ export function SiteHeader() {
                 href={link.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[11px] tracking-[0.22em] uppercase opacity-80 transition-opacity hover:opacity-100"
+                className="text-[10px] tracking-[0.28em] uppercase opacity-70 transition-opacity hover:opacity-100"
               >
                 {link.label}
               </a>
@@ -65,7 +65,7 @@ export function SiteHeader() {
               <a
                 key={link.href}
                 href={link.href}
-                className="text-[11px] tracking-[0.22em] uppercase opacity-80 transition-opacity hover:opacity-100"
+                className="text-[10px] tracking-[0.28em] uppercase opacity-70 transition-opacity hover:opacity-100"
               >
                 {link.label}
               </a>

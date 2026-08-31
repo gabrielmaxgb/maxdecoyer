@@ -12,7 +12,7 @@ export function SiteFooter() {
       <div className="flex flex-col gap-4 border-t border-border pt-8 text-[11px] tracking-[0.16em] text-muted-foreground md:flex-row md:items-center md:justify-between">
         <p className="flex items-center gap-2">
           <BrandMark className="size-4" />
-          {SITE_NAME}
+          <span className="lowercase">{SITE_NAME}</span>
         </p>
         <a
           href={INSTAGRAM_URL}
