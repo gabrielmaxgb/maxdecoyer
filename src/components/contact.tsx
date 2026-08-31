@@ -1,24 +1,15 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
-
 import { useLanguage } from "@/lib/language";
-import { CONTACT_EMAIL } from "@/lib/site";
-
-const fieldClass =
-  "w-full resize-none border-0 border-b border-border bg-transparent px-0 py-3 font-sans text-sm font-light tracking-wide outline-none placeholder:text-muted-foreground/50 focus:border-foreground";
+import {
+  INSTAGRAM_DM_URL,
+  INSTAGRAM_HANDLE,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_URL,
+} from "@/lib/site";
 
 export function Contact() {
   const { t } = useLanguage();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = [name, email, "", message].filter(Boolean).join("\n");
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.contactMailSubject)}&body=${encodeURIComponent(body)}`;
-  }
 
   return (
     <section
@@ -42,58 +33,32 @@ export function Contact() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-end px-5 pb-16 md:col-span-6 md:col-start-7 md:px-10 md:py-24 lg:px-14">
-        <form onSubmit={onSubmit} className="flex flex-col gap-8">
-          <label className="block">
-            <span className="sr-only">{t.contactName}</span>
-            <input
-              name="name"
-              type="text"
-              required
-              autoComplete="name"
-              placeholder={t.contactName}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">{t.contactEmail}</span>
-            <input
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              placeholder={t.contactEmail}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="block">
-            <span className="sr-only">{t.contactMessage}</span>
-            <textarea
-              name="message"
-              required
-              rows={4}
-              placeholder={t.contactMessage}
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <button
-            type="submit"
-            className="self-start text-[10px] tracking-[0.32em] uppercase opacity-60 transition-opacity hover:opacity-100"
-          >
-            {t.contactSend}
-          </button>
-        </form>
+      <div className="flex flex-col justify-end gap-14 px-5 pb-16 md:col-span-6 md:col-start-7 md:px-10 md:py-24 lg:px-14">
         <a
-          href={`mailto:${CONTACT_EMAIL}`}
-          className="mt-16 w-fit text-[12px] tracking-[0.12em] text-muted-foreground transition-opacity hover:text-foreground"
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="group w-fit"
         >
-          {CONTACT_EMAIL}
+          <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
+            {t.contactWhatsapp}
+          </p>
+          <p className="font-serif mt-3 text-3xl font-light tracking-tight transition-opacity group-hover:opacity-50 md:text-4xl">
+            {WHATSAPP_DISPLAY}
+          </p>
+        </a>
+        <a
+          href={INSTAGRAM_DM_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="group w-fit"
+        >
+          <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
+            {t.contactDirect}
+          </p>
+          <p className="font-serif mt-3 text-3xl font-light tracking-tight transition-opacity group-hover:opacity-50 md:text-4xl">
+            {INSTAGRAM_HANDLE}
+          </p>
         </a>
       </div>
     </section>

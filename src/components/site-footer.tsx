@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand-mark";
 import { useLanguage } from "@/lib/language";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, SITE_NAME } from "@/lib/site";
 
@@ -9,7 +10,10 @@ export function SiteFooter() {
   return (
     <footer className="px-5 pb-10 md:px-10 lg:px-14">
       <div className="flex flex-col gap-4 border-t border-border pt-8 text-[11px] tracking-[0.16em] text-muted-foreground md:flex-row md:items-center md:justify-between">
-        <p>{SITE_NAME}</p>
+        <p className="flex items-center gap-2">
+          <BrandMark className="size-4" />
+          {SITE_NAME}
+        </p>
         <a
           href={INSTAGRAM_URL}
           target="_blank"

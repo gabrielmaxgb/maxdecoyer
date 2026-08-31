@@ -23,6 +23,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://maxdecoyer.com"),
   title: "maxdecoyer — urban silence",
   description: "B&W haiku. urban silence. Brasília.",
   authors: [{ name: "maxdecoyer" }],
@@ -30,6 +31,12 @@ export const metadata: Metadata = {
     title: "maxdecoyer — urban silence",
     description: "B&W haiku. urban silence. Brasília.",
     type: "website",
+    locale: "pt_BR",
+    url: "https://maxdecoyer.com",
+    siteName: "maxdecoyer",
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 

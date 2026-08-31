@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Menu } from "lucide-react";
 
 import { LanguageToggle } from "@/components/language-toggle";
+import { BrandLockup } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,7 +15,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useLanguage } from "@/lib/language";
-import { INSTAGRAM_URL, SITE_NAME } from "@/lib/site";
+import { INSTAGRAM_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -44,11 +45,8 @@ export function SiteHeader() {
       )}
     >
       <div className="flex h-full items-center justify-between px-5 md:px-10 lg:px-14">
-        <a
-          href="#topo"
-          className="font-serif text-xl font-light tracking-[0.18em] lowercase md:text-[1.35rem]"
-        >
-          {SITE_NAME}
+        <a href="#topo" className="transition-opacity hover:opacity-70">
+          <BrandLockup priority />
         </a>
 
         <nav className="hidden items-center gap-10 md:flex">
@@ -93,7 +91,7 @@ export function SiteHeader() {
           >
             <SheetHeader>
               <SheetTitle className="font-serif text-left font-light tracking-[0.18em] lowercase">
-                {SITE_NAME}
+                <BrandLockup nameClassName="text-lg md:text-lg" />
               </SheetTitle>
             </SheetHeader>
             <nav className="mt-10 flex flex-col gap-6 px-4">
