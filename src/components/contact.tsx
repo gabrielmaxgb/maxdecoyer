@@ -15,10 +15,6 @@ export function Contact() {
 
   return (
     <section className="flex min-h-[calc(100svh-6.75rem)] flex-col justify-between gap-8 px-5 pt-[calc(var(--header-height)+1rem)] md:px-10 lg:px-14">
-      <p data-fade className="font-serif text-[clamp(1.2rem,6.1vw,1.5rem)] font-light md:text-[2rem]">
-        {t.contactTitle}
-      </p>
-
       <h1 className="call">
         <a href={whatsappUrl(t.contactMessage)} target="_blank" rel="noreferrer">
           <Rise>{t.contactCall}</Rise>

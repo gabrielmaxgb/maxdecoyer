@@ -10,14 +10,28 @@ import { useLanguage } from "@/lib/language";
 import { catalogLabel, galleryPhotos, photoPath, photoSlug, type Photo } from "@/lib/photos";
 import { isInside } from "@/lib/routes";
 
-import type { SceneName, WallStage } from "./stage";
+import { Film } from "./film";
+import type { SceneName, Shot, WallStage } from "./stage";
 import styles from "./wall.module.css";
 
 const LIVE_CLASS = "has-wall";
 const OFF_ATTRIBUTE = "data-no-wall";
+/** Set once the opening has been seen, so it is short for the rest of the visit. */
+const SEEN_KEY = "maxdecoyer:opening";
+
+function openingSeen() {
+  try {
+    const seen = sessionStorage.getItem(SEEN_KEY) !== null;
+    sessionStorage.setItem(SEEN_KEY, "1");
+    return seen;
+  } catch {
+    return false;
+  }
+}
 
 function sceneOf(pathname: string): SceneName {
   if (pathname === "/") return "wall";
+  if (pathname === "/sessao") return "film";
   return isInside(pathname, "/arquivo") ? "hidden" : "far";
 }
 
@@ -87,7 +101,11 @@ export function Wall() {
   const [explored, setExplored] = useState(false);
   // The name is only seen at full size when the visit begins at the wall.
   const [intro, setIntro] = useState(pathname === "/");
+  /** The camera has left the first photograph, and the name leaves with it. */
+  const [away, setAway] = useState(false);
+  const [shot, setShot] = useState<Shot | null>(null);
   const home = pathname === "/";
+  const film = pathname === "/sessao";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -141,11 +159,15 @@ export function Wall() {
             ),
           onOpen: (photo) => router.push(photoPath(galleryPhotos[photo])),
           onDrag: () => setExplored(true),
+          onPullBack: () => setAway(true),
+          onShot: setShot,
         });
         await stage.ready;
         if (cancelled) return;
         root.classList.add(LIVE_CLASS);
-        stage.start(sceneOf(pathRef.current));
+        const scene = sceneOf(pathRef.current);
+        if (scene !== "wall") setAway(true);
+        stage.start(scene, scene === "wall" && openingSeen());
         stageRef.current = stage;
         setLive(true);
       })
@@ -172,7 +194,7 @@ export function Wall() {
 
   // The name leaves the wall for its place in the header.
   useEffect(() => {
-    if (!live || !intro) return;
+    if (!away || !intro) return;
     const title = titleRef.current;
     const brand = document.querySelector(".site-brand span");
     if (!title || !brand || !home) return;
@@ -182,15 +204,14 @@ export function Wall() {
       x: to.left - from.left,
       y: to.top + to.height / 2 - (from.top + from.height / 2) * (to.width / from.width) - from.top * (1 - to.width / from.width),
       scale: to.width / from.width,
-      duration: 1.1,
-      delay: 0.35,
+      duration: 1.3,
       ease: "power4.inOut",
       onComplete: () => setIntro(false),
     });
     return () => {
       tween.kill();
     };
-  }, [live, intro, home]);
+  }, [away, intro, home]);
 
   // Keyboard: focusing a photograph in the list brings it to the middle.
   useEffect(() => {
@@ -221,7 +242,9 @@ export function Wall() {
 
   return (
     <>
-      <canvas ref={canvasRef} aria-hidden className={styles.canvas} data-home={home || undefined} />
+      <canvas ref={canvasRef} aria-hidden className={styles.canvas} data-touch={home || film || undefined} />
+
+      {film && live ? <Film shot={shot} stage={stageRef} /> : null}
 
       {home ? (
         <div className={styles.overlay}>
@@ -231,7 +254,7 @@ export function Wall() {
             </p>
           ) : null}
 
-          <div className={styles.bar} data-ready={live || undefined}>
+          <div className={styles.bar} data-ready={away || undefined}>
             <div aria-hidden className={styles.caption}>
               {photo ? (
                 <p key={photo.id} className={styles.haiku} data-off={!caption?.on || undefined}>

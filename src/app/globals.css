@@ -491,13 +491,27 @@ body:has(.wall-title) .site-brand {
     display: none;
   }
 
+  html:not([data-no-wall]) .screening {
+    display: none;
+  }
+
   /* The hand reaches the wall through it. */
-  html:not([data-no-wall]) .page:has(.home) {
+  html:not([data-no-wall]) .page:has(.home, .screening) {
     pointer-events: none;
   }
 }
 
-html.has-wall[data-scene="wall"] {
+.site-header {
+  transition: opacity 0.6s ease, background-color 0.5s ease;
+}
+
+/* The film, once nobody moves. */
+html[data-quiet] :is(.site-header, .site-cursor) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.has-wall:is([data-scene="wall"], [data-scene="film"]) {
   overflow: hidden;
   overscroll-behavior: none;
 }

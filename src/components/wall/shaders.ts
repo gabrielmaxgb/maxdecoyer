@@ -46,6 +46,7 @@ export const vertexShader = /* glsl */ `
 // Every value is a single grey, so nothing on the wall can ever carry colour.
 export const fragmentShader = /* glsl */ `
   uniform sampler2DArray uPhotos;
+  uniform float uBlur;
 
   varying vec3 vUv;
   varying vec3 vFacing;
@@ -61,7 +62,7 @@ export const fragmentShader = /* glsl */ `
 
   void main() {
     if (vLight < 0.004) discard;
-    float photo = texture(uPhotos, vUv).r;
+    float photo = texture(uPhotos, vUv, uBlur).r;
 
     // Exactly 1 when a face is flat to the viewer: a photo at rest is untouched.
     float turn = max(vFacing.z, 0.0);

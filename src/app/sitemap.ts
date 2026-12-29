@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: absoluteUrl("/"), lastModified, changeFrequency: "weekly", priority: 1 },
     { url: absoluteUrl("/arquivo"), lastModified, changeFrequency: "weekly", priority: 0.9 },
+    { url: absoluteUrl("/sessao"), lastModified, changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/contato"), lastModified, changeFrequency: "monthly", priority: 0.9 },
     { url: absoluteUrl("/info"), lastModified, changeFrequency: "monthly", priority: 0.7 },
     ...galleryPhotos.map((photo) => ({

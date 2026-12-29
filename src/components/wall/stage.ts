@@ -38,18 +38,27 @@ const SETTLE = 140;
 /** Light of the details; whole photographs stay at 1 and lead the eye. */
 const DETAIL_LIGHT = 0.66;
 /** How long a chosen photograph stays lit before its page opens, in milliseconds. */
-const OPENING = 520;
+const OPENING = 560;
 /** Sharp photographs fetched at the same time. */
 const PARALLEL = 4;
 /** Head start of a page's own images over the wall behind them, in milliseconds. */
 const HEAD_START = 2500;
+/** The film, in seconds: the camera's way to a photograph, and its time there. */
+const TRAVEL = 1.5;
+const HOLD = 3.2;
+/** Longest wait, in milliseconds, for a sharp photograph before a shot begins. */
+const PATIENCE = 1500;
 
 /**
  * What the wall is doing.
  * wall: dense, endless, draggable. hidden: faded out, while the page shows its
- * own photographs. far: a dim presence behind text.
+ * own photographs. far: a dim presence behind text. film: in the dark, the
+ * camera goes from one photograph to the next by itself.
  */
-export type SceneName = "wall" | "hidden" | "far";
+export type SceneName = "wall" | "hidden" | "far" | "film";
+
+/** What the film shows: a photograph and whether to read its words, or the end. */
+export type Shot = { photo: number; words: boolean } | "end";
 
 type Pose = {
   x: number;
@@ -85,15 +94,23 @@ type Options = {
   onHover: (photo: number | null) => void;
   onOpen: (photo: number) => void;
   onDrag: () => void;
+  /** The camera begins to leave the first photograph. */
+  onPullBack: () => void;
+  onShot: (shot: Shot) => void;
 };
 
 export type WallStage = {
   ready: Promise<void>;
-  start: (scene: SceneName) => void;
+  /** `brief` shortens the opening for someone who has already seen it. */
+  start: (scene: SceneName, brief: boolean) => void;
   show: (scene: SceneName) => void;
   /** Brings a photograph to the middle of the wall, for keyboard users. */
   reveal: (photo: number | null) => void;
   nudge: (x: number, y: number) => void;
+  /** Goes to the next photograph of the film, or back. */
+  step: (by: number) => void;
+  pause: (paused: boolean) => void;
+  replay: () => void;
   dispose: () => void;
 };
 
@@ -142,6 +159,8 @@ export function createWallStage({
   onHover,
   onOpen,
   onDrag,
+  onPullBack,
+  onShot,
 }: Options): WallStage {
   const root = document.documentElement;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -161,7 +180,7 @@ export function createWallStage({
   const material = new ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { uPhotos: { value: texture } },
+    uniforms: { uPhotos: { value: texture }, uBlur: { value: 0 } },
   });
   const box = new BoxGeometry(1, 1, 1);
   const mesh = new Mesh<InstancedBufferGeometry, ShaderMaterial>(undefined, material);
@@ -188,6 +207,18 @@ export function createWallStage({
 
   const pan = { x: 0, y: 0, goalX: 0, goalY: 0, vx: 0, vy: 0 };
   const rig = { tiltX: 0, tiltY: 0, back: 0 };
+  /** The camera: what it looks at, and from how far; 1 is where the wall fits the page. */
+  const eye = { x: 0, y: 0, z: 0, far: 1 };
+  /** How out of focus the lens is. */
+  const focus = material.uniforms.uBlur as { value: number };
+  /** The first photograph, lit alone, and how far the light has spread from it. */
+  const first = { tile: null as Tile | null, own: 0, spread: 0 };
+  let opener: gsap.core.Timeline | null = null;
+  const film = { index: 0, tile: null as Tile | null, ambient: 0, over: false, paused: false };
+  let take: gsap.core.Timeline | null = null;
+  const sharp = new Set<number>();
+  /** Sideways way of a finger over the film. */
+  let swept = 0;
   const pointer = { x: 0, y: 0, inside: false, pull: 0 };
   let dragging = false;
   /** Pixels moved since the last press. */
@@ -262,6 +293,7 @@ export function createWallStage({
     pan.x = pan.goalX = pan.x * (grid.cell / before);
     pan.y = pan.goalY = pan.y * (grid.cell / before);
     if (started) {
+      if (scene === "film" && !film.over) shoot(film.index, true);
       frame(0, true);
     }
   }
@@ -328,6 +360,186 @@ export function createWallStage({
     if (scene === "hidden") out.light = 0;
   }
 
+  // --- Camera ---------------------------------------------------------------
+
+  /** Distance at which a block takes up to these parts of the page's width and height. */
+  const framing = (tile: Tile, across: number, down: number) =>
+    Math.max(
+      (tile.w * grid.cell) / (view.w * across),
+      (tile.h * grid.cell) / (view.h * down)
+    );
+
+  function restCamera(duration: number) {
+    gsap.killTweensOf([eye, focus]);
+    gsap.to(eye, { x: 0, y: 0, z: 0, far: 1, duration, ease: "power3.inOut" });
+    gsap.to(focus, { value: 0, duration: duration * 0.6, ease: "power1.out" });
+  }
+
+  /** Whole copy of a photograph nearest to the middle, and its way there. */
+  function closest(photo: number | null) {
+    let best: { tile: Tile; x: number; y: number } | null = null;
+    for (const tile of tiles) {
+      if (!tile.whole || (photo !== null && tile.photo !== photo)) continue;
+      const x = wrap((tile.x + tile.w / 2) * grid.cell + pan.x, grid.w * grid.cell);
+      const y = wrap(-(tile.y + tile.h / 2) * grid.cell + pan.y, grid.h * grid.cell);
+      if (!best || Math.hypot(x, y) < Math.hypot(best.x, best.y)) best = { tile, x, y };
+    }
+    return best;
+  }
+
+  /** Resolves once a photograph is sharp, or when waiting longer would show. */
+  const whenSharp = (photo: number, patience: number) =>
+    new Promise<void>((resolve) => {
+      const since = performance.now();
+      const look = () => {
+        if (disposed || sharp.has(photo) || performance.now() - since > patience) resolve();
+        else window.setTimeout(look, 40);
+      };
+      look();
+    });
+
+  /** Opens close to one photograph, in the dark, and pulls back to the whole wall. */
+  function openOn(brief: boolean) {
+    const lead = closest(null);
+    if (!lead) return void onPullBack();
+    const { tile } = lead;
+    first.tile = tile;
+    first.own = first.spread = 0;
+    eye.x = tile.now.x;
+    eye.y = tile.now.y;
+    eye.z = tile.now.z;
+    const near = framing(tile, 1.2, 1.25);
+    eye.far = near;
+    focus.value = brief ? 0 : 3.6;
+    const line = gsap.timeline({
+      onComplete: () => {
+        first.tile = null;
+        opener = null;
+      },
+    });
+    opener = line;
+    const hold = brief ? 0.2 : 1.35;
+    const pull = brief ? 1.1 : 1.9;
+    line
+      .to(first, { own: 1, duration: brief ? 0.3 : 0.8, ease: "power1.out" }, 0)
+      .to(eye, { far: near * 0.95, duration: hold, ease: "none" }, 0)
+      .add(onPullBack, hold)
+      .to(eye, { x: 0, y: 0, z: 0, far: 1, duration: pull, ease: "power3.inOut" }, hold)
+      .to(first, { spread: 1, duration: pull * 0.8, ease: "power1.inOut" }, hold + pull * 0.2);
+    // The lens finds its focus as soon as there is something sharp to look at.
+    void whenSharp(tile.photo, PATIENCE).then(() => {
+      if (first.tile === tile) gsap.to(focus, { value: 0, duration: 0.7, ease: "power2.inOut" });
+    });
+  }
+
+  /** Whoever wants to get to the wall right away does. */
+  function hurry() {
+    opener?.timeScale(4);
+  }
+
+  function endOpening() {
+    if (!opener) return;
+    opener.kill();
+    opener = null;
+    first.tile = null;
+    onPullBack();
+  }
+
+  /** Moves in on the block that was chosen; its page takes over on the way. */
+  function pushIn(tile: Tile) {
+    gsap.killTweensOf(eye);
+    gsap.to(eye, {
+      x: tile.now.x,
+      y: tile.now.y,
+      z: tile.now.z,
+      far: Math.max(0.42, framing(tile, 0.95, 0.95)),
+      duration: 1.15,
+      ease: "power2.inOut",
+    });
+  }
+
+  // --- Film -----------------------------------------------------------------
+
+  function shoot(index: number, cut = false) {
+    const next = closest(index);
+    if (!next) return;
+    take?.kill();
+    gsap.killTweensOf([eye, focus]);
+    const opens = film.tile === null;
+    film.index = index;
+    film.over = false;
+    onShot({ photo: index, words: false });
+
+    const { tile } = next;
+    const from = { ...eye, panX: pan.x, panY: pan.y };
+    const depth = (tile.relief * 0.34 + 0.75) * grid.cell;
+    const far = framing(tile, 0.9, 0.7);
+    // A little above the middle, to leave room for the words.
+    const low = -view.h * far * (portrait ? 0.045 : 0.03);
+    const way = { q: 0 };
+    const move = () => {
+      const { q } = way;
+      const arch = Math.sin(Math.PI * q);
+      pan.x = pan.goalX = from.panX - next.x * q;
+      pan.y = pan.goalY = from.panY - next.y * q;
+      eye.x = mix(from.x, 0, q);
+      eye.y = mix(from.y, low, q);
+      eye.z = mix(from.z, depth, q);
+      // Steps back on the way, so the wall is seen going by.
+      eye.far = mix(from.far, far, q) + arch * 0.42;
+      film.ambient = arch;
+      focus.value = opens ? 3.2 * (1 - q) : arch * 1.6;
+      if (q > 0.4 || opens) film.tile = tile;
+    };
+    take = gsap.timeline({ paused: film.paused && !cut });
+    if (cut) {
+      way.q = 1;
+      move();
+    } else {
+      take.to(way, { q: 1, duration: opens ? 1.9 : TRAVEL, ease: "power2.inOut", onUpdate: move });
+    }
+    take
+      .add(() => onShot({ photo: index, words: true }), cut ? 0 : "-=0.35")
+      .to(eye, { far: far * 0.93, duration: HOLD, ease: "sine.inOut" }, cut ? 0 : "-=0.1")
+      .add(() => onShot({ photo: index, words: false }), "-=0.25")
+      .add(() => (index + 1 < photos.length ? shoot(index + 1) : finish()));
+    if (cut && film.paused) take.pause();
+  }
+
+  function finish() {
+    film.over = true;
+    film.tile = null;
+    film.ambient = 0;
+    gsap.to(eye, { far: 1.5, duration: 2.4, ease: "power2.inOut" });
+    onShot("end");
+  }
+
+  function step(by: number) {
+    if (scene !== "film") return;
+    const next = film.over ? photos.length - 1 : film.index + by;
+    if (film.over && by > 0) return;
+    film.paused = false;
+    if (next >= photos.length) {
+      take?.kill();
+      finish();
+    } else {
+      shoot(Math.max(0, next));
+    }
+  }
+
+  function startFilm() {
+    film.paused = film.over = false;
+    film.tile = null;
+    shoot(0);
+  }
+
+  function leaveFilm() {
+    take?.kill();
+    take = null;
+    film.tile = null;
+    film.ambient = 0;
+  }
+
   // --- Changing scene -------------------------------------------------------
 
   function show(next: SceneName) {
@@ -335,6 +547,8 @@ export function createWallStage({
     clearTimeout(openingTimer);
     gsap.killTweensOf(tiles);
     const before = scene;
+    endOpening();
+    if (before === "film") leaveFilm();
     for (const tile of tiles) {
       Object.assign(tile.from, tile.now);
       if (before === "hidden") {
@@ -346,6 +560,8 @@ export function createWallStage({
     scene = next;
     if (scene !== "hidden") sharpen();
     root.dataset.scene = scene;
+    // Into a photograph the camera keeps going while the light goes out.
+    if (next === "wall" || next === "far") restCamera(1.1);
     opening = null;
     setHovered(null);
     announce(null);
@@ -361,6 +577,7 @@ export function createWallStage({
       duration: next === "hidden" ? 0.4 : 0.8,
       ease: fade ? "power1.inOut" : "power3.inOut",
     });
+    if (next === "film") startFilm();
     // Drawn now, in the same frame the page changes, so nothing blinks.
     frame(0, true);
   }
@@ -406,36 +623,23 @@ export function createWallStage({
     pan.y = pan.goalY = best.y * grid.cell;
   }
 
-  function start(first: SceneName) {
+  function start(initial: SceneName, brief: boolean) {
     started = true;
     chooseOpening();
-    scene = first;
+    scene = initial;
     root.dataset.scene = scene;
     const time = performance.now() / 1000;
     for (const tile of tiles) {
       aim(tile, tile.now, time);
       Object.assign(tile.from, tile.now);
       tile.p = 1;
-      if (scene === "hidden") continue;
-      // Blocks come from behind the viewer and close the wall in front of them.
-      const distance = Math.hypot(tile.now.x, tile.now.y) / (Math.hypot(view.w, view.h) / 2);
+      if (scene === "hidden" || scene === "wall") continue;
       tile.p = 0;
-      if (scene === "wall") {
-        tile.from.x *= 1.5;
-        tile.from.y *= 1.5;
-        tile.from.z = view.distance * (1.05 + tile.seed * 0.6);
-        tile.from.rx += (tile.seed - 0.5) * 2.4;
-        tile.from.ry += (0.5 - tile.seed) * 3.4;
-      } else {
-        tile.from.light = 0;
-      }
-      gsap.to(tile, {
-        p: 1,
-        duration: 1.25,
-        delay: Math.min(1.4, distance) * 0.3 + tile.seed * 0.18,
-        ease: "expo.out",
-      });
+      tile.from.light = 0;
+      gsap.to(tile, { p: 1, duration: 1.2, ease: "power1.inOut" });
     }
+    if (scene === "wall") openOn(brief);
+    if (scene === "film") shoot(0);
     last = performance.now();
     frame(0, true);
     raf = requestAnimationFrame(tick);
@@ -456,9 +660,15 @@ export function createWallStage({
       const distance = Math.hypot(x, y) + (tile.whole ? 0 : 0.35);
       nearest[tile.photo] = Math.min(nearest[tile.photo], distance);
     }
-    const queue = photos.map((_, i) => i).sort((a, b) => nearest[a] - nearest[b]);
-    const work = async () => {
-      for (let i = queue.shift(); i !== undefined && !disposed; i = queue.shift()) {
+    const queue = photos.map((_, i) => i);
+    const lead = scene === "film" ? 0 : closest(null)?.tile.photo;
+    // The film shows them in order; the wall needs what is on screen.
+    if (scene !== "film") {
+      queue.sort((a, b) => Number(b === lead) - Number(a === lead) || nearest[a] - nearest[b]);
+    }
+    const work = async (count: number) => {
+      while (count-- > 0 && queue.length && !disposed) {
+        const i = queue.shift()!;
         try {
           const response = await fetch(photos[i].src);
           if (!response.ok) continue;
@@ -467,12 +677,16 @@ export function createWallStage({
           pixels.set(grey, i * LAYER_WIDTH * LAYER_HEIGHT);
           texture.addLayerUpdate(i);
           texture.needsUpdate = true;
+          sharp.add(i);
         } catch {
           // The tiny version stays.
         }
       }
     };
-    for (let i = 0; i < PARALLEL; i++) void work();
+    // The one the camera is looking at travels alone, so it arrives first.
+    void work(1).then(() => {
+      for (let i = 0; i < PARALLEL; i++) void work(Infinity);
+    });
   }
 
   // --- Pointer --------------------------------------------------------------
@@ -550,9 +764,11 @@ export function createWallStage({
     if (opening === null || event.target === canvas) return;
     clearTimeout(openingTimer);
     opening = null;
+    restCamera(0.8);
   }
   window.addEventListener("click", cancelOpening, true);
   window.addEventListener("popstate", cancelOpening);
+  window.addEventListener("keydown", hurry);
 
   const observer = Observer.create({
     target: canvas,
@@ -560,7 +776,8 @@ export function createWallStage({
     dragMinimum: 5,
     preventDefault: true,
     onPress: (self) => {
-      travelled = 0;
+      hurry();
+      travelled = swept = 0;
       touchedAt = performance.now();
       mouseX = self.x ?? mouseX;
       mouseY = self.y ?? mouseY;
@@ -568,6 +785,7 @@ export function createWallStage({
       pan.goalY = pan.y;
     },
     onDragStart: () => {
+      if (scene !== "wall") return;
       dragging = true;
       canvas.dataset.dragging = "";
       onDrag();
@@ -575,12 +793,16 @@ export function createWallStage({
     onDrag: (self) => {
       touchedAt = performance.now();
       travelled += Math.abs(self.deltaX) + Math.abs(self.deltaY);
+      swept += self.deltaX;
+      if (scene !== "wall") return;
       mouseX = self.x ?? mouseX;
       mouseY = self.y ?? mouseY;
       pan.goalX += self.deltaX * 1.25;
       pan.goalY -= self.deltaY * 1.25;
     },
     onDragEnd: (self) => {
+      if (scene === "film" && Math.abs(swept) > 40) step(swept < 0 ? 1 : -1);
+      if (scene !== "wall") return;
       dragging = false;
       delete canvas.dataset.dragging;
       // A throw keeps going and comes to rest on its own.
@@ -588,6 +810,15 @@ export function createWallStage({
       pan.goalY -= clamp(self.velocityY, -5000, 5000) * 0.24;
     },
     onWheel: (self) => {
+      hurry();
+      if (scene !== "wall") {
+        // One turn of the wheel is one photograph, however long the turn.
+        if (scene === "film" && performance.now() - movedAt > 260 && Math.abs(self.deltaY) > 4) {
+          step(self.deltaY > 0 ? 1 : -1);
+        }
+        movedAt = performance.now();
+        return;
+      }
       touchedAt = movedAt = performance.now();
       onDrag();
       pan.goalX -= self.deltaX * 1.3;
@@ -595,7 +826,8 @@ export function createWallStage({
     },
     onClick: (self) => {
       // Letting go of a drag is also a click for the browser, but not for us.
-      if (scene !== "wall" || travelled > 6 || opening !== null) return;
+      if (scene === "film" && travelled <= 6) step(1);
+      if (scene !== "wall" || travelled > 6 || opening !== null || opener) return;
       const tile = pick(self.x ?? mouseX, self.y ?? mouseY);
       if (!tile) return;
       setHovered(tile);
@@ -603,11 +835,28 @@ export function createWallStage({
       opening = photo;
       pan.goalX = pan.x;
       pan.goalY = pan.y;
+      pushIn(tile);
       openingTimer = window.setTimeout(() => onOpen(photo), OPENING);
     },
   });
 
   // --- Every frame ----------------------------------------------------------
+
+  /** In the film one photograph is lit, its pieces barely, and the rest is night. */
+  function filmGlow(tile: Tile) {
+    if (tile === film.tile) return 1;
+    if (film.over) return 0;
+    const own = film.tile !== null && tile.photo === film.tile.photo;
+    return (own ? 0.2 : 0.045) + film.ambient * 0.22;
+  }
+
+  /** The light goes out from the first photograph over the wall. */
+  function firstLight(tile: Tile) {
+    if (tile === first.tile) return first.own;
+    const { x, y } = first.tile!.now;
+    const way = Math.hypot(tile.now.x - x, tile.now.y - y) / Math.hypot(view.w, view.h);
+    return smooth(first.spread * 1.7 - way, 0, 0.6);
+  }
 
   const goal = pose();
   let last = 0;
@@ -620,7 +869,7 @@ export function createWallStage({
 
     if (dt > 0) {
       const idle = performance.now() - touchedAt > 1600 && !dragging;
-      if (idle && scene !== "hidden" && opening === null && !(scene === "wall" && hovered)) {
+      if (idle && scene !== "hidden" && scene !== "film" && !opener && opening === null && !(scene === "wall" && hovered)) {
         pan.goalX -= DRIFT * dt;
         pan.goalY += DRIFT * 0.35 * dt;
       }
@@ -645,27 +894,26 @@ export function createWallStage({
       rig.back += (back - rig.back) * (1 - Math.exp(-dt * 5));
     }
 
+    // Closer up, the same movement of the hand moves the camera less.
+    const tiltX = rig.tiltX * view.distance * 0.055 * Math.min(1, eye.far);
+    const tiltY = -rig.tiltY * view.distance * 0.045 * Math.min(1, eye.far);
     camera.position.set(
-      rig.tiltX * view.distance * 0.055,
-      -rig.tiltY * view.distance * 0.045,
-      view.distance * (1 + rig.back)
+      eye.x + tiltX,
+      eye.y + tiltY,
+      eye.z + view.distance * eye.far * (1 + rig.back)
     );
-    camera.lookAt(
-      camera.position.x * 0.35,
-      camera.position.y * 0.35,
-      0
-    );
+    camera.lookAt(eye.x + tiltX * 0.35, eye.y + tiltY * 0.35, eye.z);
 
     const { aPlace, aTurn, aSize, aCrop, aLook } = attributes;
     const lead = opening ?? hovered?.photo ?? pinned;
-    const glowEase = dt > 0 ? 1 - Math.exp(-dt * 9) : 0;
+    const glowEase = dt > 0 ? 1 - Math.exp(-dt * (scene === "film" ? 5 : 9)) : 0;
     visible = 0;
 
     for (const tile of tiles) {
       const related = lead === null || tile.photo === lead;
-      const glow = scene !== "wall" || lead === null ? 1 : related ? 1.5 : opening === null ? 0.36 : 0.05;
+      const glow = scene === "film" ? filmGlow(tile) : scene !== "wall" || lead === null ? 1 : related ? 1.5 : opening === null ? 0.36 : 0.05;
       tile.glow += (Math.min(glow, tile.whole ? 1 : 1 / DETAIL_LIGHT) - tile.glow) * glowEase;
-      tile.lift += ((scene === "wall" && (tile === hovered || (pinned !== null && related && tile.whole)) ? 1 : 0) - tile.lift) * glowEase;
+      tile.lift += (((scene === "film" && tile === film.tile) || scene === "wall" && (tile === hovered || (pinned !== null && related && tile.whole)) ? 1 : 0) - tile.lift) * glowEase;
 
       aim(tile, goal, time);
       const { from, now, p } = tile;
@@ -678,6 +926,7 @@ export function createWallStage({
         }
       }
 
+      if (first.tile) now.light *= firstLight(tile);
       if (now.light < 0.004) continue;
       const i = visible++;
       aPlace.setXYZ(i, now.x, now.y, now.z);
@@ -687,7 +936,7 @@ export function createWallStage({
       aLook.setXYZ(i, tile.photo, now.light, tile.seed);
     }
 
-    if (dt > 0 && scene === "wall" && resting && opening === null) {
+    if (dt > 0 && scene === "wall" && resting && opening === null && !opener) {
       const canHover = pointer.inside && !dragging && fine.matches;
       if (canHover) setHovered(pick(mouseX, mouseY));
       else if (hovered) setHovered(null);
@@ -697,6 +946,7 @@ export function createWallStage({
       // The words wait for the wall to stop: under a moving wall they would never settle.
       const still =
         !dragging &&
+        !opener &&
         performance.now() - movedAt > SETTLE &&
         Math.hypot(pan.vx, pan.vy) < STILL_SPEED;
       announce(scene === "wall" && still ? lead : null);
@@ -761,10 +1011,19 @@ export function createWallStage({
       pan.goalX -= x * grid.cell * 2;
       pan.goalY += y * grid.cell * 2;
     },
+    step,
+    pause(paused) {
+      film.paused = paused;
+      take?.paused(paused);
+    },
+    replay: startFilm,
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
       gsap.killTweensOf(tiles);
+      gsap.killTweensOf([eye, focus]);
+      opener?.kill();
+      take?.kill();
       clearTimeout(openingTimer);
       clearTimeout(sharpenTimer);
       observer.kill();
@@ -773,6 +1032,7 @@ export function createWallStage({
       window.removeEventListener("mouseout", onPointerOut);
       window.removeEventListener("click", cancelOpening, true);
       window.removeEventListener("popstate", cancelOpening);
+      window.removeEventListener("keydown", hurry);
       root.removeAttribute("data-scene");
       mesh.geometry.dispose();
       box.dispose();

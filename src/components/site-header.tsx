@@ -35,6 +35,7 @@ export function SiteHeader() {
 
   const links = [
     { href: "/arquivo", label: t.navArchive },
+    { href: "/sessao", label: t.navFilm },
     { href: "/info", label: t.navAbout },
     { href: "/contato", label: t.navContact },
   ];

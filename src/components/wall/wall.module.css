@@ -14,7 +14,7 @@
   opacity: 1;
 }
 
-:global(html.has-wall) .canvas[data-home] {
+:global(html.has-wall) .canvas[data-touch] {
   pointer-events: auto;
   touch-action: none;
   cursor: grab;
@@ -92,7 +92,7 @@
   gap: 1.5rem;
   padding: 0 1.25rem 0.75rem;
   opacity: 0;
-  transition: opacity 0.6s ease 0.9s;
+  transition: opacity 0.6s ease 1.2s;
 }
 
 .bar[data-ready] {
