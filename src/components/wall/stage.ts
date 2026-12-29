@@ -545,6 +545,15 @@ export function createWallStage({
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   window.addEventListener("mouseout", onPointerOut);
 
+  /** Going somewhere else right after choosing a photograph gives up on it. */
+  function cancelOpening(event: Event) {
+    if (opening === null || event.target === canvas) return;
+    clearTimeout(openingTimer);
+    opening = null;
+  }
+  window.addEventListener("click", cancelOpening, true);
+  window.addEventListener("popstate", cancelOpening);
+
   const observer = Observer.create({
     target: canvas,
     type: "wheel,touch,pointer",
@@ -762,6 +771,8 @@ export function createWallStage({
       resize.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("mouseout", onPointerOut);
+      window.removeEventListener("click", cancelOpening, true);
+      window.removeEventListener("popstate", cancelOpening);
       root.removeAttribute("data-scene");
       mesh.geometry.dispose();
       box.dispose();
