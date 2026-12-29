@@ -19,14 +19,18 @@ export function About() {
   return (
     <section className="grid gap-x-10 gap-y-14 px-5 pt-[calc(var(--header-height)+1rem)] pb-12 md:grid-cols-12 md:px-10 lg:px-14">
       <div className="flex flex-col justify-between gap-14 md:col-span-7">
-        <h1 className="font-serif text-[clamp(3.75rem,11vw,10.5rem)] leading-[0.82] font-light tracking-tight text-balance">
-          <Rise>{t.aboutTitle}</Rise>
+        <h1
+          lang="en"
+          className="font-serif text-[clamp(2.75rem,15vw,5rem)] leading-[1.02] font-light tracking-tight italic md:text-[clamp(3.5rem,8vw,8.5rem)]"
+        >
+          {t.aboutBody.split("\n").map((line) => (
+            <span key={line} className="block whitespace-nowrap">
+              <Rise>{line}</Rise>
+            </span>
+          ))}
         </h1>
-        <div data-fade className="max-w-[34rem]">
-          <p lang="en" className="font-serif text-[1.75rem] leading-[1.25] font-light whitespace-pre-line italic md:text-[2.25rem]">
-            {t.aboutBody}
-          </p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-1 text-base">
+        <div data-fade>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-1 text-base">
             <Link href="/contato" className="text-link">
               {t.commissionLink}
             </Link>
