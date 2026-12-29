@@ -3,6 +3,8 @@ import { Cormorant_Garamond, Outfit } from "next/font/google";
 import { GrainOverlay } from "@/components/grain-overlay";
 import { LightboxProvider } from "@/components/lightbox";
 import { SiteCursor } from "@/components/site-cursor";
+import { SiteHeader } from "@/components/site-header";
+import { Wall } from "@/components/wall";
 import { LanguageProvider } from "@/lib/language";
 import { siteMetadata, siteViewport } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -42,7 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <LightboxProvider>
             <GrainOverlay />
             <SiteCursor />
+            <SiteHeader />
             {children}
+            <Wall />
           </LightboxProvider>
         </LanguageProvider>
       </body>

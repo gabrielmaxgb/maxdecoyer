@@ -1,43 +1,31 @@
 "use client";
 
-import { useLanguage } from "@/lib/language";
+import { useLanguage, type Locale } from "@/lib/language";
 import { cn } from "@/lib/utils";
+
+const locales: { code: Locale; label: string; name: string }[] = [
+  { code: "pt", label: "PT", name: "Português" },
+  { code: "en", label: "EN", name: "English" },
+];
 
 export function LanguageToggle({ className }: { className?: string }) {
   const { locale, setLocale } = useLanguage();
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 font-sans text-[11px] tracking-[0.22em] uppercase",
-        className
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => setLocale("pt")}
-        className={cn(
-          "transition-opacity",
-          locale === "pt" ? "opacity-100" : "opacity-40 hover:opacity-80"
-        )}
-        aria-pressed={locale === "pt"}
-      >
-        PT
-      </button>
-      <span className="opacity-30" aria-hidden>
-        /
-      </span>
-      <button
-        type="button"
-        onClick={() => setLocale("en")}
-        className={cn(
-          "transition-opacity",
-          locale === "en" ? "opacity-100" : "opacity-40 hover:opacity-80"
-        )}
-        aria-pressed={locale === "en"}
-      >
-        EN
-      </button>
+    <div className={cn("-mx-2 flex items-center text-[13px]", className)}>
+      {locales.map(({ code, label, name }) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-label={name}
+          aria-pressed={locale === code}
+          onClick={() => setLocale(code)}
+          className="flex h-11 min-w-9 items-center justify-center px-2 text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground"
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

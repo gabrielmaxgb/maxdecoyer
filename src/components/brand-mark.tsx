@@ -22,26 +22,16 @@ export function BrandMark({
   );
 }
 
-export function BrandLockup({
-  className,
-  nameClassName,
-  priority = false,
-}: {
-  className?: string;
-  nameClassName?: string;
-  priority?: boolean;
-}) {
+/** Name only: mark.png lost most of its pixels and cannot be seen on black. */
+export function BrandLockup({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
-      <BrandMark priority={priority} />
-      <span
-        className={cn(
-          "font-serif text-xl font-light tracking-[0.18em] lowercase md:text-[1.35rem]",
-          nameClassName
-        )}
-      >
-        {SITE_NAME}
-      </span>
+    <span
+      className={cn(
+        "font-serif text-xl font-light tracking-[0.18em] lowercase md:text-[1.35rem]",
+        className
+      )}
+    >
+      {SITE_NAME}
     </span>
   );
 }

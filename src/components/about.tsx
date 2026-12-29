@@ -1,6 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import { Print } from "@/components/print";
+import { Rise } from "@/components/rise";
 import { useLanguage } from "@/lib/language";
 import { aboutPortrait } from "@/lib/photos";
 import {
@@ -14,27 +17,24 @@ export function About() {
   const { locale, t } = useLanguage();
 
   return (
-    <section
-      id="sobre"
-      className="relative grid min-h-dvh border-t border-border md:grid-cols-12"
-    >
-      <div className="flex flex-col justify-between px-5 py-20 md:col-span-5 md:px-10 md:py-28 lg:px-14">
-        <p className="text-[10px] tracking-[0.42em] uppercase text-muted-foreground">
-          {t.aboutKicker}
-        </p>
-        <div className="mt-28 md:mt-0">
-          <p className="font-serif text-4xl font-light italic leading-[1.1] md:text-5xl">
-            {t.aboutTitle}
-          </p>
-          <p className="mt-5 text-[11px] tracking-[0.28em] uppercase text-muted-foreground">
+    <section className="grid gap-x-10 gap-y-14 px-5 pt-[calc(var(--header-height)+1rem)] pb-12 md:grid-cols-12 md:px-10 lg:px-14">
+      <div className="flex flex-col justify-between gap-14 md:col-span-7">
+        <h1 className="font-serif text-[clamp(3.75rem,11vw,10.5rem)] leading-[0.82] font-light tracking-tight text-balance">
+          <Rise>{t.aboutTitle}</Rise>
+        </h1>
+        <div data-fade className="max-w-[34rem]">
+          <p lang="en" className="font-serif text-[1.75rem] leading-[1.25] font-light whitespace-pre-line italic md:text-[2.25rem]">
             {t.aboutBody}
           </p>
-          <div className="mt-20 flex flex-col gap-3 text-[12px] tracking-[0.12em] text-muted-foreground">
+          <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-1 text-base">
+            <Link href="/contato" className="text-link">
+              {t.commissionLink}
+            </Link>
             <a
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noreferrer"
-              className="w-fit transition-opacity hover:text-foreground"
+              className="flex h-11 items-center text-muted-foreground transition-colors hover:text-foreground"
             >
               {INSTAGRAM_HANDLE}
             </a>
@@ -42,7 +42,7 @@ export function About() {
               href={GABRIEL_URL}
               target="_blank"
               rel="noreferrer"
-              className="w-fit transition-opacity hover:text-foreground"
+              className="flex h-11 items-center text-muted-foreground transition-colors hover:text-foreground"
             >
               {GABRIEL_HANDLE}
             </a>
@@ -50,12 +50,21 @@ export function About() {
         </div>
       </div>
 
-      <div className="flex flex-col justify-end px-5 pb-16 md:col-span-6 md:col-start-7 md:px-10 md:py-28 lg:px-14">
-        <Print photo={aboutPortrait} alt={aboutPortrait.alt[locale]} />
-        <p className="font-serif mt-6 text-xl font-light italic text-muted-foreground">
+      <figure data-fade className="self-end md:col-span-5 md:justify-self-end">
+        {/* The file is a phone screenshot with black bars; this frame leaves them out. */}
+        <Print
+          photo={aboutPortrait}
+          alt={aboutPortrait.alt[locale]}
+          priority
+          className="aspect-[473/628] object-cover"
+        />
+        <figcaption
+          lang="en"
+          className="mt-4 font-serif text-xl font-light text-muted-foreground italic"
+        >
           {t.aboutPhotoNote}
-        </p>
-      </div>
+        </figcaption>
+      </figure>
     </section>
   );
 }

@@ -1,28 +1,35 @@
 "use client";
 
-import { BrandMark } from "@/components/brand-mark";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 import { useLanguage } from "@/lib/language";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, SITE_NAME } from "@/lib/site";
 
 export function SiteFooter() {
   const { t } = useLanguage();
+  const pathname = usePathname();
 
   return (
-    <footer className="px-5 pb-10 md:px-10 lg:px-14">
-      <div className="flex flex-col gap-4 border-t border-border pt-8 text-[11px] tracking-[0.16em] text-muted-foreground md:flex-row md:items-center md:justify-between">
-        <p className="flex items-center gap-2">
-          <BrandMark className="size-4" />
-          <span className="lowercase">{SITE_NAME}</span>
-        </p>
+    <footer className="flex items-center justify-between gap-x-8 px-5 pt-10 pb-6 text-sm text-muted-foreground md:px-10 lg:px-14">
+      <p className="hidden sm:block">{SITE_NAME}</p>
+      <div className="flex flex-1 items-center justify-between gap-6 sm:flex-none">
         <a
           href={INSTAGRAM_URL}
           target="_blank"
           rel="noreferrer"
-          className="lowercase transition-opacity hover:text-foreground"
+          className="flex h-11 items-center transition-colors hover:text-foreground"
         >
           {INSTAGRAM_HANDLE}
         </a>
-        <span className="sr-only">{t.footer}</span>
+        {pathname === "/contato" ? null : (
+          <Link
+            href="/contato"
+            className="flex h-11 items-center text-foreground transition-opacity hover:opacity-70"
+          >
+            {t.commissionLink}
+          </Link>
+        )}
       </div>
     </footer>
   );

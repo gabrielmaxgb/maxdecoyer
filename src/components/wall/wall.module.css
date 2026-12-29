@@ -1,0 +1,186 @@
+.canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  /* Full height even when a phone shows its address bar, so it never resizes. */
+  height: 100lvh;
+  pointer-events: none;
+  opacity: 0;
+}
+
+:global(html.has-wall) .canvas {
+  opacity: 1;
+}
+
+:global(html.has-wall) .canvas[data-home] {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.canvas[data-dragging] {
+  cursor: grabbing;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  height: 100dvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Darkens the wall only where there are words over it. */
+.overlay::before,
+.overlay::after {
+  position: absolute;
+  inset-inline: 0;
+  content: "";
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.overlay::before {
+  top: 0;
+  height: 8.5rem;
+  background: linear-gradient(var(--background) 20%, transparent);
+}
+
+.overlay::after {
+  bottom: 0;
+  height: 12rem;
+  background: linear-gradient(transparent, var(--background) 82%);
+}
+
+:global(html.has-wall) .overlay::before,
+:global(html.has-wall) .overlay::after {
+  opacity: 0.92;
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 21vw;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  mix-blend-mode: difference;
+}
+
+.title span {
+  display: block;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0 1.25rem 0.75rem;
+  opacity: 0;
+  transition: opacity 0.6s ease 0.9s;
+}
+
+.bar[data-ready] {
+  opacity: 1;
+}
+
+.commission {
+  flex: none;
+  font-size: 1rem;
+  pointer-events: auto;
+}
+
+.caption {
+  min-width: 0;
+  padding-block: 0.6rem;
+}
+
+.hint {
+  color: var(--muted-foreground);
+  transition: opacity 0.6s ease;
+}
+
+.hint[data-done] {
+  opacity: 0;
+}
+
+.haiku {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+  overflow: hidden;
+  transition: opacity 0.35s ease;
+}
+
+.haiku[data-off] {
+  opacity: 0;
+  transition-duration: 0.15s;
+}
+
+.haiku span {
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 2.4vw, 2.5rem);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+.haiku small {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.haiku span,
+.haiku small {
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: 17vw;
+  }
+
+  .bar {
+    padding: 0 2.5rem 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bar {
+    padding-inline: 3.5rem;
+  }
+}
+
+/* Without the wall the home is a plain page with the photographs in a grid. */
+:global(html[data-no-wall]) :is(.canvas, .overlay) {
+  display: none;
+}
+
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .canvas,
+  .overlay {
+    display: none;
+  }
+}

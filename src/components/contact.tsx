@@ -1,66 +1,62 @@
 "use client";
 
+import { Rise } from "@/components/rise";
 import { useLanguage } from "@/lib/language";
 import {
   INSTAGRAM_DM_URL,
   INSTAGRAM_HANDLE,
   WHATSAPP_DISPLAY,
   WHATSAPP_URL,
+  whatsappUrl,
 } from "@/lib/site";
 
 export function Contact() {
   const { t } = useLanguage();
 
   return (
-    <section
-      id="contato"
-      className="relative grid min-h-[80dvh] border-t border-border md:grid-cols-12"
-    >
-      <div className="flex flex-col justify-between px-5 py-20 md:col-span-5 md:px-10 md:py-28 lg:px-14">
-        <p className="text-[10px] tracking-[0.42em] uppercase text-muted-foreground">
-          {t.contactKicker}
-        </p>
-        <div className="mt-28 md:mt-0">
-          <h2 className="font-serif text-4xl font-light italic leading-[1.1] md:text-6xl">
-            {t.contactTitle}
-          </h2>
-          <p className="font-serif mt-6 text-xl font-light italic text-muted-foreground md:text-2xl">
-            {t.contactLead}
-          </p>
-          <p className="mt-10 max-w-xs text-[12px] leading-relaxed tracking-[0.04em] text-muted-foreground">
-            {t.contactBody}
-          </p>
-        </div>
-      </div>
+    <section className="flex min-h-[calc(100svh-6.75rem)] flex-col justify-between gap-8 px-5 pt-[calc(var(--header-height)+1rem)] md:px-10 lg:px-14">
+      <p data-fade className="font-serif text-[clamp(1.2rem,6.1vw,1.5rem)] font-light md:text-[2rem]">
+        {t.contactTitle}
+      </p>
 
-      <div className="flex flex-col justify-end gap-12 px-5 pb-20 md:col-span-6 md:col-start-7 md:px-10 md:py-28 lg:px-14">
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="group w-fit"
-        >
-          <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
-            {t.contactWhatsapp}
-          </p>
-          <p className="font-serif mt-3 text-3xl font-light tracking-tight transition-opacity group-hover:opacity-50 md:text-4xl">
-            {WHATSAPP_DISPLAY}
-          </p>
+      <h1 className="call">
+        <a href={whatsappUrl(t.contactMessage)} target="_blank" rel="noreferrer">
+          <Rise>{t.contactCall}</Rise>
+          <span className="sr-only"> ({t.opensWhatsapp})</span>
         </a>
-        <a
-          href={INSTAGRAM_DM_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="group w-fit"
-        >
-          <p className="text-[10px] tracking-[0.32em] uppercase text-muted-foreground">
-            {t.contactDirect}
-          </p>
-          <p className="font-serif mt-3 text-3xl font-light tracking-tight transition-opacity group-hover:opacity-50 md:text-4xl">
-            {INSTAGRAM_HANDLE}
-          </p>
-        </a>
-      </div>
+      </h1>
+
+      <dl data-fade className="flex flex-col gap-x-14 gap-y-2 text-base md:flex-row md:items-end">
+        <div>
+          <dt className="text-sm text-muted-foreground">WhatsApp</dt>
+          <dd>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-11 items-center transition-opacity hover:opacity-70"
+            >
+              {WHATSAPP_DISPLAY}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Instagram</dt>
+          <dd>
+            <a
+              href={INSTAGRAM_DM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-11 items-center transition-opacity hover:opacity-70"
+            >
+              {INSTAGRAM_HANDLE}
+            </a>
+          </dd>
+        </div>
+        <p className="flex min-h-11 items-center text-muted-foreground md:ml-auto">
+          {t.contactPlace}
+        </p>
+      </dl>
     </section>
   );
 }

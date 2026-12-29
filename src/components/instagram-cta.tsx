@@ -1,25 +1,23 @@
 "use client";
 
 import { useLanguage } from "@/lib/language";
-import { INSTAGRAM_URL } from "@/lib/site";
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from "@/lib/site";
 
 export function InstagramCta() {
   const { t } = useLanguage();
 
   return (
-    <section className="flex min-h-[65vh] flex-col justify-end px-5 py-24 md:min-h-[75vh] md:px-10 md:py-28 lg:px-14">
-      {t.ctaBody ? (
-        <p className="text-[10px] tracking-[0.42em] uppercase text-muted-foreground">
-          {t.ctaBody}
-        </p>
-      ) : null}
+    <section className="px-5 pt-20 pb-10 md:px-10 md:pt-32 lg:px-14">
       <a
         href={INSTAGRAM_URL}
         target="_blank"
         rel="noreferrer"
-        className="font-serif mt-4 block text-[clamp(2.75rem,10vw,8rem)] font-light leading-[0.85] tracking-tight transition-opacity hover:opacity-50"
+        className="block w-fit transition-opacity hover:opacity-60"
       >
-        {t.ctaTitle}
+        <span className="text-base text-muted-foreground">{t.moreOnInstagram}</span>
+        <span className="mt-2 block font-serif text-[clamp(2.75rem,10vw,8rem)] leading-[0.9] font-light tracking-tight">
+          {INSTAGRAM_HANDLE}
+        </span>
       </a>
     </section>
   );

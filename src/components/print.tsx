@@ -30,7 +30,7 @@ export function Print({
       data-cursor="print"
       onClick={() => open(photo, alt)}
       aria-label={t.openImage}
-      className="block w-full border-0 bg-transparent p-0 text-left outline-none"
+      className="block w-full border-0 bg-transparent p-0 text-left"
     >
       <Image
         src={photo.src}

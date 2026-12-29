@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
-import { catalogLabel, galleryPhotos } from "@/lib/photos";
+import { catalogLabel, galleryPhotos, photoPath } from "@/lib/photos";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -17,6 +17,15 @@ export const siteViewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#12110f" },
   ],
   colorScheme: "dark",
+};
+
+type PageImage = { url: string; width: number; height: number; alt: string };
+
+const shareImage: PageImage = {
+  url: "/opengraph-image.png",
+  width: 1200,
+  height: 630,
+  alt: "maxdecoyer de perfil, casaco escuro, tomando café",
 };
 
 export const siteMetadata: Metadata = {
@@ -38,8 +47,6 @@ export const siteMetadata: Metadata = {
     "B&W photography",
     "urban silence",
     "B&W haiku",
-    "retrato editorial",
-    "street photography Brasília",
     "fotógrafo Brasília",
     "black and white photography",
   ],
@@ -59,14 +66,7 @@ export const siteMetadata: Metadata = {
     alternateLocale: ["en_US"],
     url: SITE_URL,
     siteName: SITE_NAME,
-    images: [
-      {
-        url: "/opengraph-image.png",
-        width: 1200,
-        height: 630,
-        alt: "maxdecoyer de perfil, casaco escuro, tomando café",
-      },
-    ],
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
@@ -97,15 +97,52 @@ export const siteMetadata: Metadata = {
   },
 };
 
+/** Metadata of an inner page. Nested fields replace the ones set by the layout. */
+export function pageMetadata({
+  path,
+  title,
+  description,
+  image = shareImage,
+}: {
+  path: string;
+  title: string;
+  description: string;
+  image?: PageImage;
+}): Metadata {
+  const fullTitle = `${title} — ${SITE_NAME}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: fullTitle,
+      description,
+      type: "website",
+      locale: "pt_BR",
+      alternateLocale: ["en_US"],
+      url: path,
+      siteName: SITE_NAME,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      creator: "@maxdecoyer",
+      images: [image.url],
+    },
+  };
+}
+
 export function buildJsonLd() {
   const personId = absoluteUrl("/#person");
   const websiteId = absoluteUrl("/#website");
-  const galleryId = absoluteUrl("/#arquivo");
+  const galleryId = absoluteUrl("/arquivo");
 
   const images = galleryPhotos.map((photo) => ({
     "@type": "ImageObject",
     contentUrl: absoluteUrl(photo.src),
-    url: absoluteUrl(photo.src),
+    url: absoluteUrl(photoPath(photo)),
     name: photo.haiku.join(" "),
     description: photo.alt.en,
     creditText: SITE_NAME,
@@ -151,9 +188,6 @@ export function buildJsonLd() {
         ],
         knowsAbout: [
           "Black and white photography",
-          "Street photography",
-          "Editorial photography",
-          "Portrait photography",
           "Brasília",
         ],
       },
